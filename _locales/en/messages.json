@@ -1,0 +1,108 @@
+{
+  "extensionDescription": {
+    "message": "A complete cookie manager for Chrome, Brave, and Chromium browsers. View, search, create, edit, remove, backup, and restore cookies.",
+    "description": "Description of the extension shown in browser."
+  },
+  "container_default": {
+    "message": "Default",
+    "description": "Name of the default cookie store"
+  },
+  "container_private": {
+    "message": "Incognito",
+    "description": "Name of the private/incognito cookie store"
+  },
+  "container_all": {
+    "message": "All Stores",
+    "description": "Option to show all cookie stores"
+  },
+  "noCookieAlert": {
+    "message": "No cookies found.",
+    "description": "Message shown when no cookies are found"
+  },
+  "modalClipboardTitle": {
+    "message": "Export $COUNT$ cookies",
+    "description": "Title of the clipboard export modal",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "cookieRestoredSuccess": {
+    "message": "Successfully imported $COUNT$ cookies",
+    "description": "Message shown after successful import",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "cookieRestoredError": {
+    "message": "Error importing cookies: $ERROR$",
+    "description": "Message shown when import fails",
+    "placeholders": {
+      "error": {
+        "content": "$1",
+        "example": "Invalid JSON"
+      }
+    }
+  },
+  "cookieRestoredSingleError": {
+    "message": "Some cookies could not be imported: $ERROR$",
+    "description": "Message shown when some imports fail",
+    "placeholders": {
+      "error": {
+        "content": "$1",
+        "example": "Access denied"
+      }
+    }
+  },
+  "contextMenu_domain_copy2Clipboard": {
+    "message": "Copy to Clipboard",
+    "description": "Context menu item to copy cookies"
+  },
+  "contextMenu_domain_copy2File": {
+    "message": "Export to File",
+    "description": "Context menu item to export cookies"
+  },
+  "contextMenu_domain_protect": {
+    "message": "Protect All Cookies",
+    "description": "Context menu item to protect cookies"
+  },
+  "contextMenu_domain_protect_session": {
+    "message": "Protect Session Cookies",
+    "description": "Context menu item to protect session cookies"
+  },
+  "contextMenu_domain_unprotect": {
+    "message": "Unprotect All Cookies",
+    "description": "Context menu item to unprotect cookies"
+  },
+  "contextMenu_domain_unprotect_session": {
+    "message": "Unprotect Session Cookies",
+    "description": "Context menu item to unprotect session cookies"
+  },
+  "contextMenu_domain_delete": {
+    "message": "Delete All Cookies",
+    "description": "Context menu item to delete cookies"
+  },
+  "contextMenu_domain_copy2container": {
+    "message": "Copy to Store",
+    "description": "Context menu submenu to copy cookies to another store"
+  },
+  "buttonClose": {
+    "message": "Close",
+    "description": "Close button label"
+  },
+  "modalMenuAlertContent": {
+    "message": "Delete all $COUNT$ cookies?",
+    "description": "Confirmation message for deleting all cookies",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "150"
+      }
+    }
+  }
+}

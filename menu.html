@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="static/css/bootstrap.min.css">
+    <link rel="icon" href="icons/icon48.png"/>
+    <title>Cookie Quick Manager - Menu</title>
+    <style>
+      body {
+        min-width: 280px;
+        max-width: 320px;
+        padding: 10px;
+      }
+      .menu-item {
+        display: block;
+        padding: 8px 12px;
+        color: #333;
+        text-decoration: none;
+        border-radius: 4px;
+        margin-bottom: 4px;
+      }
+      .menu-item:hover {
+        background-color: #f5f5f5;
+        text-decoration: none;
+        color: #333;
+      }
+      .menu-item .glyphicon {
+        margin-right: 8px;
+        color: #666;
+      }
+      .menu-header {
+        font-weight: bold;
+        padding: 8px 12px;
+        color: #888;
+        font-size: 11px;
+        text-transform: uppercase;
+        border-bottom: 1px solid #eee;
+        margin-bottom: 8px;
+      }
+      .menu-divider {
+        border-top: 1px solid #eee;
+        margin: 8px 0;
+      }
+      .cookie-count {
+        float: right;
+        color: #888;
+        font-size: 12px;
+      }
+      #current_domain_display {
+        font-size: 12px;
+        color: #666;
+        padding: 4px 12px;
+        word-break: break-all;
+      }
+      .btn-danger-outline {
+        color: #d9534f;
+        background-color: transparent;
+        border-color: #d9534f;
+      }
+      .btn-danger-outline:hover {
+        color: #fff;
+        background-color: #d9534f;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="menu-header">
+      <span class="glyphicon glyphicon-globe"></span>
+      Current Site
+      <span class="cookie-count" id="domain_cookies_counter"></span>
+    </div>
+    <div id="current_domain_display"></div>
+    
+    <a href="#" class="menu-item" id="search_cookie_manager">
+      <span class="glyphicon glyphicon-search"></span>
+      Manage Site Cookies
+    </a>
+    
+    <a href="#" class="menu-item" id="delete_current_cookies">
+      <span class="glyphicon glyphicon-trash"></span>
+      Delete Site Cookies
+    </a>
+    
+    <a href="#" class="menu-item" id="delete_current_localstorage">
+      <span class="glyphicon glyphicon-hdd"></span>
+      Delete Site LocalStorage
+    </a>
+
+    <div class="menu-divider"></div>
+    
+    <div class="menu-header">
+      <span class="glyphicon glyphicon-th-list"></span>
+      All Cookies
+      <span class="cookie-count" id="cookies_counter"></span>
+    </div>
+    
+    <a href="#" class="menu-item" id="simple_cookie_manager">
+      <span class="glyphicon glyphicon-list-alt"></span>
+      Open Cookie Manager
+    </a>
+    
+    <a href="#" class="menu-item" id="delete_context_cookies">
+      <span class="glyphicon glyphicon-fire"></span>
+      Delete All Cookies
+    </a>
+
+    <div class="menu-divider"></div>
+    
+    <a href="#" class="menu-item" id="options">
+      <span class="glyphicon glyphicon-cog"></span>
+      Options
+    </a>
+
+    <script src="static/js/jquery-3.4.1.min.js"></script>
+    <script src="browser-polyfill.js"></script>
+    <script src="api.js"></script>
+    <script src="menu.js"></script>
+  </body>
+</html>

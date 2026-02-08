@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="static/css/bootstrap.min.css">
+    <link rel="stylesheet" href="static/js/bootstrap-treeview.min.css">
+    <link rel="icon" href="icons/icon48.png"/>
+    <title>Cookie Quick Manager - Options</title>
+    <style>
+      body {
+        padding: 20px;
+        max-width: 800px;
+        margin: 0 auto;
+      }
+      h1 {
+        margin-bottom: 30px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #eee;
+      }
+      .option-section {
+        margin-bottom: 30px;
+        padding: 20px;
+        background: #f9f9f9;
+        border-radius: 8px;
+      }
+      .option-section h3 {
+        margin-top: 0;
+        margin-bottom: 15px;
+        color: #333;
+      }
+      .option-item {
+        margin-bottom: 15px;
+      }
+      .option-description {
+        font-size: 12px;
+        color: #666;
+        margin-top: 5px;
+      }
+      .info-box {
+        background: #e8f4fd;
+        border-left: 4px solid #5bc0de;
+        padding: 10px 15px;
+        margin: 10px 0;
+        display: none;
+      }
+      .btn-group-actions {
+        margin-top: 20px;
+      }
+      #protected-cookie-tree {
+        margin: 15px 0;
+        max-height: 300px;
+        overflow-y: auto;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 10px;
+        background: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>
+      <img src="icons/icon48.png" style="width: 32px; height: 32px; vertical-align: middle; margin-right: 10px;">
+      Cookie Quick Manager Options
+    </h1>
+
+    <div class="option-section">
+      <h3><span class="glyphicon glyphicon-cog"></span> General Settings</h3>
+      
+      <div class="option-item">
+        <div class="checkbox">
+          <label>
+            <input type="checkbox" id="open_in_new_tab" checked>
+            Open Cookie Manager in a new tab (instead of popup window)
+          </label>
+        </div>
+      </div>
+
+      <div class="option-item">
+        <div class="checkbox">
+          <label>
+            <input type="checkbox" id="display_deletion_alert" checked>
+            Show confirmation dialog before mass deletion
+          </label>
+        </div>
+      </div>
+
+      <div class="option-item">
+        <label for="skin">Theme:</label>
+        <select class="form-control" id="skin" style="max-width: 200px;">
+          <option value="default">Default (Light)</option>
+          <option value="hacker_style">Hacker Style (Dark)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="option-section">
+      <h3><span class="glyphicon glyphicon-lock"></span> Cookie Protection</h3>
+      
+      <div class="option-item">
+        <div class="checkbox">
+          <label>
+            <input type="checkbox" id="prevent_protected_cookies_deletion" checked>
+            Prevent protected cookies from being deleted by websites
+          </label>
+        </div>
+        <div class="option-description">When enabled, protected cookies will be automatically restored if deleted by websites.</div>
+      </div>
+
+      <div class="option-item">
+        <div class="checkbox">
+          <label>
+            <input type="checkbox" id="import_protected_cookies">
+            Automatically protect imported cookies
+          </label>
+        </div>
+        <div class="option-description">When importing cookies from a file, they will be marked as protected.</div>
+      </div>
+
+      <div class="option-item">
+        <div class="checkbox">
+          <label>
+            <input type="checkbox" id="delete_all_on_restart">
+            Delete all unprotected cookies when browser starts
+          </label>
+        </div>
+        <button type="button" class="btn btn-link btn-xs" id="show_delete_all_on_restart">
+          <span class="glyphicon glyphicon-info-sign"></span> More info
+        </button>
+        <div class="info-box" id="delete_all_on_restart_info">
+          <strong>Warning:</strong> This will delete all cookies except protected ones every time your browser starts. 
+          Make sure to protect important cookies before enabling this option.
+        </div>
+      </div>
+
+      <div class="option-item">
+        <button type="button" class="btn btn-default" id="my-protected-cookies-toggle" data-toggle="collapse" data-target="#protected-cookies-panel">
+          <span class="glyphicon glyphicon-list"></span> Manage Protected Cookies
+        </button>
+        <div class="collapse" id="protected-cookies-panel">
+          <div id="protected-cookie-tree"></div>
+          <button type="button" class="btn btn-warning btn-sm" id="unprotectSelectedCookies">
+            <span class="glyphicon glyphicon-unlock"></span> Unprotect Selected
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="option-section">
+      <h3><span class="glyphicon glyphicon-export"></span> Export Settings</h3>
+      
+      <div class="option-item">
+        <label for="template">Default export format:</label>
+        <select class="form-control" id="template" style="max-width: 200px;">
+          <option value="JSON">JSON (Cookie Quick Manager format)</option>
+          <option value="JSON_SIMPLE">JSON (Simple/Universal format)</option>
+          <option value="NETSCAPE">Netscape (curl compatible)</option>
+        </select>
+        <div class="option-description">
+          <strong>JSON:</strong> Full format with all cookie properties. Best for backup/restore.<br>
+          <strong>JSON Simple:</strong> Standard format compatible with most tools.<br>
+          <strong>Netscape:</strong> Text format compatible with curl and wget.
+        </div>
+      </div>
+    </div>
+
+    <div class="option-section">
+      <h3><span class="glyphicon glyphicon-wrench"></span> Data Management</h3>
+      
+      <div class="btn-group-actions">
+        <button type="button" class="btn btn-default" id="backupUserDataButton">
+          <span class="glyphicon glyphicon-download-alt"></span> Backup Settings
+        </button>
+        <button type="button" class="btn btn-default" id="restoreUserDataButton">
+          <span class="glyphicon glyphicon-upload"></span> Restore Settings
+        </button>
+        <button type="button" class="btn btn-danger" id="resetUserDataButton">
+          <span class="glyphicon glyphicon-trash"></span> Reset All Settings
+        </button>
+        <input type="file" id="restoreFilePicker" style="display:none" accept=".json,application/json">
+      </div>
+    </div>
+
+    <div class="option-section" style="background: #f0f7ff;">
+      <h3><span class="glyphicon glyphicon-info-sign"></span> About</h3>
+      <p><strong>Cookie Quick Manager</strong> for Chrome, Brave, and Chromium browsers.</p>
+      <p>Version 1.0.0 - Ported from the original Firefox extension by Ysard.</p>
+      <p>
+        <a href="https://github.com/ysard/cookie-quick-manager" target="_blank">
+          <span class="glyphicon glyphicon-link"></span> Original Project
+        </a>
+      </p>
+      <p><small>Licensed under GNU General Public License v3.0</small></p>
+    </div>
+
+    <script src="static/js/jquery-3.4.1.min.js"></script>
+    <script src="static/js/bootstrap-3.3.7.min.js"></script>
+    <script src="static/js/bootstrap-treeview-1.2.0.min.js"></script>
+    <script src="browser-polyfill.js"></script>
+    <script src="api.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>
