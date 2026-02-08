@@ -5,6 +5,7 @@
   "description": "A complete cookie manager for Chrome, Brave, and Chromium browsers. View, search, create, edit, remove, backup, and restore cookies.",
   "author": "Ysard (original), Ported for Chromium",
   "homepage_url": "https://github.com/ysard/cookie-quick-manager",
+  "default_locale": "en",
   
   "permissions": [
     "cookies",
