@@ -11,12 +11,16 @@
     <style>
       .container {
         width: 100%;
+        height: calc(100vh - 60px);
+        overflow-y: auto;
       }
       #list_and_details {
-        height: calc(100vh - 100px);
+        height: auto;
+        min-height: 100%;
       }
       .row .list {
-        height: inherit;
+        height: calc(100vh - 120px);
+        overflow-y: auto;
       }
       #domain-list, #cookie-list {
         height: calc(100% - 30px);
@@ -146,8 +150,25 @@
         padding-right: 8px;
       }
       #cookie-details {
+        overflow: visible;
+        height: auto;
+        min-height: calc(100vh - 100px);
+        padding-bottom: 20px;
+      }
+      #cookie-details .form-group {
+        margin-bottom: 8px;
+      }
+      #cookie-details select.form-control {
+        position: relative;
+        z-index: 1;
+      }
+      .dropdown-menu {
+        max-height: 300px;
         overflow-y: auto;
-        max-height: calc(100vh - 100px);
+      }
+      .dropup-custom .dropdown-menu {
+        bottom: 100%;
+        top: auto;
       }
     </style>
   </head>
@@ -300,28 +321,12 @@
               <button type="button" class="btn btn-default" id="delete_button" data-toggle="tooltip" data-placement="top" title="Delete cookie">
                 <span class="glyphicon glyphicon-trash" aria-hidden="true"></span>
               </button>
-              <button type="button" class="btn btn-default" id="protect_button" data-toggle="tooltip" data-placement="top" title="Toggle protection">
-                <span class="glyphicon glyphicon-unlock" aria-hidden="true"></span>
-              </button>
             </div>
 
-            <div class="dropup-custom">
-              <div class="btn-group btn-group-sm">
-                <button type="button" class="btn btn-default" id="ask_total_deletion_button" data-toggle="tooltip" data-placement="top" title="Delete all cookies">
-                  <span class="glyphicon glyphicon-fire" aria-hidden="true"></span>
-                </button>
-                <button type="button" class="btn btn-default dropdown-toggle dropdown-toggle-split" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                  <span class="caret"></span>
-                  <span class="sr-only">Toggle Dropdown</span>
-                </button>
-                <ul class="dropdown-menu">
-                  <li class="dropdown-header">Protection</li>
-                  <li><a href="#" id="protect_all_button"><span class="glyphicon glyphicon-lock"></span> Protect all</a></li>
-                  <li><a href="#" id="unprotect_all_button"><span class="glyphicon glyphicon-unlock"></span> Unprotect all</a></li>
-                  <li><a href="#" id="protect_session_button"><span class="glyphicon glyphicon-lock"></span> Protect session cookies</a></li>
-                  <li><a href="#" id="unprotect_session_button"><span class="glyphicon glyphicon-unlock"></span> Unprotect session cookies</a></li>
-                </ul>
-              </div>
+            <div class="btn-group btn-group-sm" role="group">
+              <button type="button" class="btn btn-danger" id="ask_total_deletion_button" data-toggle="tooltip" data-placement="top" title="Delete all cookies">
+                <span class="glyphicon glyphicon-fire" aria-hidden="true"></span> Delete All
+              </button>
             </div>
 
             <div class="dropup-custom">

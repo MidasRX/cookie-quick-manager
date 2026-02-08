@@ -12,10 +12,22 @@
 
 // IIFE - Immediately Invoked Function Expression
 (function(mycode) {
+    // Check if dependencies are loaded
+    if (!window.jQuery) {
+        console.error('Cookie Quick Manager: jQuery not loaded!');
+        return;
+    }
+    if (!window.vAPI) {
+        console.error('Cookie Quick Manager: vAPI not loaded!');
+        return;
+    }
+    console.log('Cookie Quick Manager: Starting initialization...');
     mycode(window.jQuery, window.vAPI, window, document);
 }(function($, vAPI, window, document) {
 
     $(function () {
+        console.log('Cookie Quick Manager: DOM ready, setting up UI...');
+        try {
 
 /*********** Events attached to UI elements ***********/
 // Search box
@@ -449,6 +461,10 @@ get_stores();
 // Focus on domain list
 $current_selected_list.focus();
 
+console.log('Cookie Quick Manager: Initialization complete!');
+        } catch (error) {
+            console.error('Cookie Quick Manager: Initialization error:', error);
+        }
 });
 
 /*********** Utils ***********/

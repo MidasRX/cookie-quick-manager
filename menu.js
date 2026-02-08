@@ -124,18 +124,21 @@
     function createWindow(createData) {
         chrome.storage.local.get(["addonSize", "open_in_new_tab"])
         .then((items) => {
-            // Open new tab
+            // Open new tab (default behavior)
             if (items.open_in_new_tab === undefined || items.open_in_new_tab === true) {
                 chrome.tabs.create({url: createData.url}).then(() => {
                     console.log("Tab created");
+                    window.close();
+                }).catch((err) => {
+                    console.error("Error creating tab:", err);
+                    window.close();
                 });
-                window.close();
                 return;
             }
 
             // Open new window
-            let height = vAPI.optimal_window_height;
-            let width = vAPI.optimal_window_width;
+            let height = (vAPI && vAPI.optimal_window_height) || 600;
+            let width = (vAPI && vAPI.optimal_window_width) || 900;
 
             if (items.addonSize !== undefined && items.addonSize.width >= 768 && items.addonSize.height >= height) {
                 height = items.addonSize.height;
@@ -149,8 +152,17 @@
 
             chrome.windows.create(createData).then((new_window) => {
                 console.log("Window created:", new_window);
+                window.close();
+            }).catch((err) => {
+                console.error("Error creating window:", err);
+                window.close();
             });
-            window.close();
+        }).catch((err) => {
+            // Fallback: just open in a new tab
+            console.error("Storage error, opening in tab:", err);
+            chrome.tabs.create({url: createData.url}).then(() => {
+                window.close();
+            });
         });
     }
 

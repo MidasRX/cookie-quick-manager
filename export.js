@@ -313,13 +313,14 @@ function parseNETSCAPEFile(content) {
             let expirationDate = parseInt(parts[4], 10);
             if (!isNaN(expirationDate) && expirationDate !== 0) {
                 if (expirationDate <= (Date.now() / 1000 + 1)) {
-                    console.log(`Skipping expired cookie: ${params.name}`);
+                    // Skip expired cookies silently
                     continue;
                 }
                 params.expirationDate = expirationDate;
             }
 
-            promises.push(chrome.cookies.set(params));
+            // Wrap in catch to prevent uncaught errors
+            promises.push(chrome.cookies.set(params).catch(() => null));
         }
         
         resolve(promises);
@@ -330,9 +331,9 @@ function parseJSONFile(content) {
     /* Parse JSON file and return a list of cookies.set promises.
      * Supports multiple JSON formats:
      * 1. Cookie Quick Manager format (with "Host raw", "Name raw", etc.)
-     * 2. Simple/Standard format (with "domain", "name", "value", etc.)
-     * 3. EditThisCookie format
-     * 4. Array of cookies or single cookie object
+     * 2. Chrome SQLite export format (with "host", "is_secure", "is_httponly", etc.)
+     * 3. Standard format (with "domain", "name", "value", etc.)
+     * 4. EditThisCookie format
      */
     return new Promise((resolve, reject) => {
         let json_content;
@@ -351,133 +352,156 @@ function parseJSONFile(content) {
         }
 
         let promises = [];
+        let skipped = 0;
         
         for (let cookie of json_content) {
             let params = {};
             
-            // Detect format and extract values
-            // Format 1: Cookie Quick Manager format
-            if (cookie["Host raw"] !== undefined) {
-                params = {
-                    url: cookie["Host raw"],
-                    name: cookie["Name raw"],
-                    value: cookie["Content raw"],
-                    path: cookie["Path raw"],
-                    httpOnly: cookie["HTTP only raw"] === true || cookie["HTTP only raw"] === 'true',
-                    secure: cookie["Send for raw"] === true || cookie["Send for raw"] === 'true',
-                };
-                
-                if (cookie["SameSite raw"] && cookie["SameSite raw"] !== "no_restriction") {
-                    params.sameSite = normalizeSameSite(cookie["SameSite raw"]);
+            try {
+                // Format 1: Cookie Quick Manager format
+                if (cookie["Host raw"] !== undefined) {
+                    params = {
+                        url: cookie["Host raw"],
+                        name: cookie["Name raw"],
+                        value: cookie["Content raw"] || '',
+                        path: cookie["Path raw"],
+                        httpOnly: cookie["HTTP only raw"] === true || cookie["HTTP only raw"] === 'true',
+                        secure: cookie["Send for raw"] === true || cookie["Send for raw"] === 'true',
+                    };
+                    
+                    if (cookie["SameSite raw"] && cookie["SameSite raw"] !== "no_restriction") {
+                        params.sameSite = normalizeSameSite(cookie["SameSite raw"]);
+                    }
+                    
+                    if (cookie["Store raw"]) {
+                        params.storeId = cookie["Store raw"];
+                    }
+                    
+                    if (cookie["Expires raw"] && cookie["Expires raw"] !== "0" && cookie["Expires raw"] !== 0) {
+                        params.expirationDate = parseInt(cookie["Expires raw"], 10);
+                    }
                 }
-                
-                if (cookie["Store raw"]) {
-                    params.storeId = cookie["Store raw"];
-                }
-                
-                if (cookie["Expires raw"] && cookie["Expires raw"] !== "0" && cookie["Expires raw"] !== 0) {
-                    params.expirationDate = parseInt(cookie["Expires raw"], 10);
-                }
-            }
-            // Format 2: Standard/Simple format (domain, name, value, etc.)
-            else if (cookie.name !== undefined && (cookie.domain !== undefined || cookie.url !== undefined)) {
-                let domain = cookie.domain || '';
-                let url = cookie.url;
-                
-                if (!url) {
-                    let protocol = cookie.secure ? 'https://' : 'http://';
+                // Format 2: Chrome SQLite / Browser export format (host, is_secure, is_httponly, expires)
+                else if (cookie.host !== undefined && cookie.name !== undefined) {
+                    let domain = cookie.host || '';
+                    let isSecure = cookie.is_secure === true || cookie.is_secure === 1;
+                    let isHttpOnly = cookie.is_httponly === true || cookie.is_httponly === 1;
+                    let protocol = isSecure ? 'https://' : 'http://';
                     let cleanDomain = domain.startsWith('.') ? domain.substring(1) : domain;
-                    url = protocol + cleanDomain + (cookie.path || '/');
-                }
-                
-                params = {
-                    url: url,
-                    name: cookie.name,
-                    value: cookie.value || '',
-                    path: cookie.path || '/',
-                    httpOnly: cookie.httpOnly === true || cookie.httpOnly === 'true',
-                    secure: cookie.secure === true || cookie.secure === 'true',
-                };
-                
-                // Handle domain for subdomain cookies
-                if (domain.startsWith('.') || cookie.hostOnly === false) {
-                    params.domain = domain;
-                }
-                
-                if (cookie.sameSite) {
-                    params.sameSite = normalizeSameSite(cookie.sameSite);
-                }
-                
-                if (cookie.storeId) {
-                    params.storeId = cookie.storeId;
-                }
-                
-                // Handle expiration - support various field names
-                let expiration = cookie.expirationDate || cookie.expires || cookie.expiry || cookie.expiresTimestamp;
-                if (expiration && expiration !== 0) {
-                    // Handle string timestamps
-                    if (typeof expiration === 'string') {
-                        expiration = parseInt(expiration, 10);
+                    let path = cookie.path || '/';
+                    let url = protocol + cleanDomain + path;
+                    
+                    params = {
+                        url: url,
+                        name: cookie.name,
+                        value: cookie.value || '',
+                        path: path,
+                        httpOnly: isHttpOnly,
+                        secure: isSecure,
+                    };
+                    
+                    // Handle domain for subdomain cookies
+                    if (domain.startsWith('.')) {
+                        params.domain = domain;
                     }
-                    // Handle millisecond timestamps
-                    if (expiration > 9999999999) {
-                        expiration = Math.floor(expiration / 1000);
+                    
+                    if (cookie.samesite !== undefined) {
+                        params.sameSite = normalizeSameSite(String(cookie.samesite));
                     }
-                    if (!isNaN(expiration) && expiration > (Date.now() / 1000 + 1)) {
-                        params.expirationDate = expiration;
-                    }
-                }
-            }
-            // Format 3: EditThisCookie format
-            else if (cookie.domain !== undefined && cookie.name !== undefined) {
-                let domain = cookie.domain;
-                let protocol = cookie.secure ? 'https://' : 'http://';
-                let cleanDomain = domain.startsWith('.') ? domain.substring(1) : domain;
-                
-                params = {
-                    url: protocol + cleanDomain + (cookie.path || '/'),
-                    name: cookie.name,
-                    value: cookie.value || '',
-                    path: cookie.path || '/',
-                    httpOnly: !!cookie.httpOnly,
-                    secure: !!cookie.secure,
-                };
-                
-                if (domain.startsWith('.')) {
-                    params.domain = domain;
-                }
-                
-                if (cookie.sameSite) {
-                    params.sameSite = normalizeSameSite(cookie.sameSite);
-                }
-                
-                if (cookie.expirationDate) {
-                    let exp = cookie.expirationDate;
-                    if (typeof exp === 'string') exp = parseFloat(exp);
-                    if (exp > 9999999999) exp = Math.floor(exp / 1000);
-                    if (exp > (Date.now() / 1000 + 1)) {
-                        params.expirationDate = exp;
+                    
+                    // Handle Chrome timestamp format (microseconds since Jan 1, 1601)
+                    if (cookie.expires && cookie.expires !== 0) {
+                        let expiration = cookie.expires;
+                        // Chrome timestamps are in microseconds since 1601-01-01
+                        // Check if it's a Chrome timestamp (very large number > 13000000000000000)
+                        if (expiration > 13000000000000000) {
+                            // Convert Chrome timestamp to Unix timestamp
+                            // Chrome timestamp = (Unix timestamp + 11644473600) * 1000000
+                            expiration = Math.floor(expiration / 1000000) - 11644473600;
+                        } else if (expiration > 9999999999) {
+                            // Milliseconds timestamp
+                            expiration = Math.floor(expiration / 1000);
+                        }
+                        
+                        if (!isNaN(expiration) && expiration > (Date.now() / 1000 + 1)) {
+                            params.expirationDate = expiration;
+                        }
                     }
                 }
-            }
-            else {
-                console.warn('Unknown cookie format, skipping:', cookie);
-                continue;
-            }
+                // Format 3: Standard format (domain, name, value, etc.)
+                else if (cookie.name !== undefined && (cookie.domain !== undefined || cookie.url !== undefined)) {
+                    let domain = cookie.domain || '';
+                    let url = cookie.url;
+                    
+                    if (!url) {
+                        let protocol = cookie.secure ? 'https://' : 'http://';
+                        let cleanDomain = domain.startsWith('.') ? domain.substring(1) : domain;
+                        url = protocol + cleanDomain + (cookie.path || '/');
+                    }
+                    
+                    params = {
+                        url: url,
+                        name: cookie.name,
+                        value: cookie.value || '',
+                        path: cookie.path || '/',
+                        httpOnly: cookie.httpOnly === true || cookie.httpOnly === 'true',
+                        secure: cookie.secure === true || cookie.secure === 'true',
+                    };
+                    
+                    // Handle domain for subdomain cookies
+                    if (domain.startsWith('.') || cookie.hostOnly === false) {
+                        params.domain = domain;
+                    }
+                    
+                    if (cookie.sameSite) {
+                        params.sameSite = normalizeSameSite(cookie.sameSite);
+                    }
+                    
+                    if (cookie.storeId) {
+                        params.storeId = cookie.storeId;
+                    }
+                    
+                    // Handle expiration - support various field names
+                    let expiration = cookie.expirationDate || cookie.expires || cookie.expiry;
+                    if (expiration && expiration !== 0) {
+                        if (typeof expiration === 'string') {
+                            expiration = parseInt(expiration, 10);
+                        }
+                        if (expiration > 9999999999) {
+                            expiration = Math.floor(expiration / 1000);
+                        }
+                        if (!isNaN(expiration) && expiration > (Date.now() / 1000 + 1)) {
+                            params.expirationDate = expiration;
+                        }
+                    }
+                }
+                else {
+                    // Unknown format - skip silently
+                    skipped++;
+                    continue;
+                }
 
-            // Override store if selected in UI
-            let storeVal = $('#search_store').val();
-            if (storeVal && storeVal !== "all") {
-                params.storeId = storeVal;
-            }
+                // Override store if selected in UI
+                let storeVal = $('#search_store').val();
+                if (storeVal && storeVal !== "all") {
+                    params.storeId = storeVal;
+                }
 
-            // Skip cookies with missing required fields
-            if (!params.url || !params.name) {
-                console.warn('Skipping cookie with missing required fields:', params);
-                continue;
-            }
+                // Skip cookies with missing required fields
+                if (!params.url || !params.name) {
+                    skipped++;
+                    continue;
+                }
 
-            promises.push(chrome.cookies.set(params));
+                // Wrap in a catch to prevent uncaught errors
+                let cookiePromise = chrome.cookies.set(params).catch(err => {
+                    // Silently fail - will be counted in add_cookies
+                    return null;
+                });
+                promises.push(cookiePromise);
+            } catch (err) {
+                skipped++;
+            }
         }
         
         resolve(promises);
@@ -499,15 +523,25 @@ function normalizeSameSite(value) {
 
 function add_cookies(promises) {
     let cookies_number = promises.length;
+    let successCount = 0;
+    let failCount = 0;
 
-    chrome.storage.local.get({
-        import_protected_cookies: false
-    })
-    .then((items) => {
-        return vAPI.add_cookies(Promise.all(promises), items.import_protected_cookies);
-    })
-    .then((ret) => {
-        set_info_text(`Successfully imported ${cookies_number} cookie${cookies_number !== 1 ? 's' : ''}`);
+    // Use Promise.allSettled to handle individual failures without stopping
+    Promise.allSettled(promises)
+    .then((results) => {
+        results.forEach((result) => {
+            if (result.status === 'fulfilled' && result.value) {
+                successCount++;
+            } else {
+                failCount++;
+            }
+        });
+        
+        let message = `Successfully imported ${successCount} cookie${successCount !== 1 ? 's' : ''}`;
+        if (failCount > 0) {
+            message += `<br><small class="text-muted">${failCount} cookies failed (expired, invalid, or rejected by browser)</small>`;
+        }
+        set_info_text(message);
         $("#actualize_button").click();
         $('#modal_info').modal('show');
     })

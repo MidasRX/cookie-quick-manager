@@ -1,6 +1,5 @@
 /*
- *  Cookie Quick Manager: An addon to manage (view, search, create, edit,
- *  remove, backup, restore) cookies on Chrome, Brave, and Chromium browsers.
+ *  Cookie Quick Manager: Browser API Polyfill
  *  Original Firefox version Copyright (C) 2017-2019 Ysard
  *  Chromium port Copyright (C) 2024
  *
@@ -8,226 +7,87 @@
  *  it under the terms of the GNU General Public License as published by
  *  the Free Software Foundation, either version 3 of the License, or
  *  (at your option) any later version.
- *
- *  This program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
- *
- *  Home: https://github.com/ysard/cookie-quick-manager
  */
 'use strict';
 
 /**
- * Browser API Polyfill
- * Provides compatibility layer between Firefox's browser.* API and Chrome's chrome.* API
- * This allows using the browser.* namespace in Chromium-based browsers
+ * Minimal Browser API Polyfill for Chromium
+ * Chrome MV3 already uses Promises, so we just need to:
+ * 1. Create `browser` alias for `chrome`
+ * 2. Add missing Firefox-specific APIs as stubs
  */
 
-// Create the browser namespace if it doesn't exist (Chrome uses 'chrome')
+// Create browser namespace pointing to chrome
 if (typeof browser === 'undefined') {
-    var browser = chrome;
+    window.browser = chrome;
 }
 
-// Promisify Chrome callback-based APIs
-(function(globalScope) {
+// Add Firefox-specific APIs that don't exist in Chrome
+(function() {
     
-    // Helper to convert callback-based API to Promise-based
-    function promisify(fn, context) {
-        return function(...args) {
-            return new Promise((resolve, reject) => {
-                fn.apply(context, [...args, (result) => {
-                    if (chrome.runtime.lastError) {
-                        reject(new Error(chrome.runtime.lastError.message));
-                    } else {
-                        resolve(result);
-                    }
-                }]);
-            });
-        };
-    }
-
-    // Check if APIs need to be wrapped (Chrome doesn't return Promises natively for all APIs)
-    const needsPolyfill = !browser.runtime.getBrowserInfo;
-
-    if (needsPolyfill) {
-        // Fake getBrowserInfo for Chrome/Brave/Chromium
-        browser.runtime.getBrowserInfo = function() {
+    // Fake getBrowserInfo for Chrome/Brave/Chromium
+    if (!chrome.runtime.getBrowserInfo) {
+        chrome.runtime.getBrowserInfo = function() {
+            const ua = navigator.userAgent;
+            let name = 'Chrome';
+            let version = '100';
+            
+            if (ua.includes('Brave')) {
+                name = 'Brave';
+            } else if (ua.includes('Edg/')) {
+                name = 'Edge';
+                version = ua.match(/Edg\/(\d+)/)?.[1] || version;
+            } else if (ua.includes('Chrome/')) {
+                version = ua.match(/Chrome\/(\d+)/)?.[1] || version;
+            }
+            
             return Promise.resolve({
-                name: 'Chromium',
+                name: name,
                 vendor: 'Google',
-                version: navigator.userAgent.match(/Chrome\/(\d+)/)?.[1] || '100',
+                version: version,
                 buildID: ''
             });
         };
-
-        // Fake getPlatformInfo if needed
-        if (!browser.runtime.getPlatformInfo) {
-            browser.runtime.getPlatformInfo = function() {
-                return Promise.resolve({
-                    os: navigator.platform.toLowerCase().includes('win') ? 'win' :
-                        navigator.platform.toLowerCase().includes('mac') ? 'mac' : 'linux',
-                    arch: 'x86-64'
-                });
-            };
-        }
     }
 
-    // Storage API wrapper - Chrome's storage API is already Promise-based in MV3
-    // but we need to ensure compatibility
-    
-    // Extension API - isAllowedIncognitoAccess
-    if (browser.extension && !browser.extension.isAllowedIncognitoAccess) {
-        browser.extension.isAllowedIncognitoAccess = function() {
-            return new Promise((resolve) => {
-                chrome.extension.isAllowedIncognitoAccess((allowed) => {
-                    resolve(allowed);
-                });
-            });
+    // Stub for contextualIdentities (Firefox containers - not available in Chrome)
+    if (!chrome.contextualIdentities) {
+        chrome.contextualIdentities = {
+            query: function() {
+                return Promise.resolve([]);
+            },
+            get: function() {
+                return Promise.resolve(null);
+            }
         };
     }
 
-    // Tabs API
-    if (browser.tabs) {
-        const originalQuery = browser.tabs.query;
-        if (originalQuery && !originalQuery.toString().includes('Promise')) {
-            browser.tabs.query = function(queryInfo) {
-                return new Promise((resolve, reject) => {
-                    chrome.tabs.query(queryInfo, (tabs) => {
-                        if (chrome.runtime.lastError) {
-                            reject(new Error(chrome.runtime.lastError.message));
-                        } else {
-                            resolve(tabs);
-                        }
-                    });
-                });
-            };
-        }
-        
-        const originalCreate = browser.tabs.create;
-        if (originalCreate && !originalCreate.toString().includes('Promise')) {
-            browser.tabs.create = function(createProperties) {
-                return new Promise((resolve, reject) => {
-                    chrome.tabs.create(createProperties, (tab) => {
-                        if (chrome.runtime.lastError) {
-                            reject(new Error(chrome.runtime.lastError.message));
-                        } else {
-                            resolve(tab);
-                        }
-                    });
-                });
-            };
-        }
+    // Stub for privacy.websites.firstPartyIsolate (Firefox FPI - not in Chrome)
+    if (!chrome.privacy) {
+        chrome.privacy = {
+            websites: {
+                firstPartyIsolate: {
+                    get: function() {
+                        return Promise.resolve({ value: false });
+                    }
+                }
+            }
+        };
+    } else if (!chrome.privacy.websites) {
+        chrome.privacy.websites = {
+            firstPartyIsolate: {
+                get: function() {
+                    return Promise.resolve({ value: false });
+                }
+            }
+        };
+    } else if (!chrome.privacy.websites.firstPartyIsolate) {
+        chrome.privacy.websites.firstPartyIsolate = {
+            get: function() {
+                return Promise.resolve({ value: false });
+            }
+        };
     }
 
-    // Windows API
-    if (browser.windows) {
-        const originalGetCurrent = browser.windows.getCurrent;
-        if (originalGetCurrent && !originalGetCurrent.toString().includes('Promise')) {
-            browser.windows.getCurrent = function(getInfo) {
-                return new Promise((resolve, reject) => {
-                    chrome.windows.getCurrent(getInfo || {}, (window) => {
-                        if (chrome.runtime.lastError) {
-                            reject(new Error(chrome.runtime.lastError.message));
-                        } else {
-                            resolve(window);
-                        }
-                    });
-                });
-            };
-        }
-        
-        const originalCreate = browser.windows.create;
-        if (originalCreate && !originalCreate.toString().includes('Promise')) {
-            browser.windows.create = function(createData) {
-                return new Promise((resolve, reject) => {
-                    chrome.windows.create(createData, (window) => {
-                        if (chrome.runtime.lastError) {
-                            reject(new Error(chrome.runtime.lastError.message));
-                        } else {
-                            resolve(window);
-                        }
-                    });
-                });
-            };
-        }
-        
-        const originalUpdate = browser.windows.update;
-        if (originalUpdate && !originalUpdate.toString().includes('Promise')) {
-            browser.windows.update = function(windowId, updateInfo) {
-                return new Promise((resolve, reject) => {
-                    chrome.windows.update(windowId, updateInfo, (window) => {
-                        if (chrome.runtime.lastError) {
-                            reject(new Error(chrome.runtime.lastError.message));
-                        } else {
-                            resolve(window);
-                        }
-                    });
-                });
-            };
-        }
-    }
-
-    // Permissions API
-    if (browser.permissions) {
-        const originalRequest = browser.permissions.request;
-        if (originalRequest && !originalRequest.toString().includes('Promise')) {
-            browser.permissions.request = function(permissions) {
-                return new Promise((resolve, reject) => {
-                    chrome.permissions.request(permissions, (granted) => {
-                        if (chrome.runtime.lastError) {
-                            reject(new Error(chrome.runtime.lastError.message));
-                        } else {
-                            resolve(granted);
-                        }
-                    });
-                });
-            };
-        }
-        
-        const originalRemove = browser.permissions.remove;
-        if (originalRemove && !originalRemove.toString().includes('Promise')) {
-            browser.permissions.remove = function(permissions) {
-                return new Promise((resolve, reject) => {
-                    chrome.permissions.remove(permissions, (removed) => {
-                        if (chrome.runtime.lastError) {
-                            reject(new Error(chrome.runtime.lastError.message));
-                        } else {
-                            resolve(removed);
-                        }
-                    });
-                });
-            };
-        }
-    }
-
-    // BrowsingData API
-    if (browser.browsingData) {
-        const originalRemoveLocalStorage = browser.browsingData.removeLocalStorage;
-        if (originalRemoveLocalStorage && !originalRemoveLocalStorage.toString().includes('Promise')) {
-            browser.browsingData.removeLocalStorage = function(options) {
-                return new Promise((resolve, reject) => {
-                    chrome.browsingData.removeLocalStorage(options, () => {
-                        if (chrome.runtime.lastError) {
-                            reject(new Error(chrome.runtime.lastError.message));
-                        } else {
-                            resolve();
-                        }
-                    });
-                });
-            };
-        }
-    }
-
-    // i18n API - getMessage is synchronous in both
-    if (!browser.i18n) {
-        browser.i18n = chrome.i18n;
-    }
-    browser.i18n.getMessage = browser.i18n.getMessage || function(messageName, substitutions) {
-        return messageName; // Fallback
-    };
-
-})(typeof window !== 'undefined' ? window : self);
+    console.log('Browser polyfill loaded for Chromium');
+})();
